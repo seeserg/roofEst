@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Metal Roofing Calculator</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React and ReactDOM -->
+  <script src="https://cdn.jsdelivr.net/npm/react@18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+  <!-- Babel for JSX -->
+  <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.20.15/babel.min.js"></script>
+  <!-- Lucide React Icons -->
+  <script src="https://cdn.jsdelivr.net/npm/lucide-react@0.263.0/dist/umd/lucide-react.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+    const { 
+      Calculator, 
+      Home, 
+      DollarSign, 
+      Package, 
+      Info, 
+      Clock, 
+      FileText, 
+      TrendingUp, 
+      Users, 
+      AlertTriangle, 
+      CheckCircle, 
+      Download 
+    } = window.lucide;
+
+    const MetalRoofingCalculator = () => {
+      const [activeTab, setActiveTab] = useState('calculator');
+      
+      const [measurements, setMeasurements] = useState({
+        length: '',
+        width: '',
+        pitch: '4',
+        overhangs: '1',
+        ridges: '1',
+        valleys: '0',
+        hips: '0',
+        eaves: '',
+        rakes: ''
+      });
+
+      const [materials, setMaterials] = useState({
+        panelType: 'standing-seam',
+        panelWidth: '16',
+        panelLength: '12',
+        material: 'steel',
+        gauge: '26',
+        finish: 'painted',
+        seamHeight: '1.5',
+        clipSpacing: '24'
+      });
+
+      const [additionalMaterials, setAdditionalMaterials] = useState({
+        underlayment: true,
+        underlaymentType: 'synthetic',
+        iceAndWater: true,
+        ventilation: true,
+        gutters: false,
+        gutterLength: '',
+        snowGuards: false,
+        skylight: false,
+        skylightCount: '0',
+        walkingPads: false,
+        heatTape: false
+      });
+
+      const [pricing, setPricing] = useState({
+        panelPrice: '4.50',
+        ridgeCapPrice: '8.50',
+        trimPrice: '3.25',
+        screwPrice: '0.15',
+        laborRate: '8.50',
+        underlaymentPrice: '0.45',
+        iceWaterPrice: '1.25',
+        ventilationPrice: '35.00',
+        gutterPrice: '12.50',
+        snowGuardPrice: '15.00',
+        skylightPrice: '450.00',
+        clipPrice: '2.75',
+        sealantPrice: '12.00'
+      });
+
+      const [projectDetails, setProjectDetails] = useState({
+        projectName: '',
+        customerName: '',
+        address: '',
+        phone: '',
+        email: '',
+        projectType: 'residential',
+        startDate: '',
+        complexity: 'medium',
+        access: 'normal',
+        tearOff: false,
+        permits: false
+      });
+
+      const [laborEstimate, setLaborEstimate] = useState({
+        crewSize: '3',
+        hourlyRate: '65',
+        setupTime: '2',
+        cleanupTime: '1',
+        weatherDays: '1'
+      });
+
+      const [results, setResults] = useState({});
+
+      const panelTypes = {
+        'standing-seam': 'Standing Seam',
+        'snap-lock': 'Snap Lock Standing Seam',
+        'mechanical-lock': 'Mechanical Lock Standing Seam',
+        'corrugated': 'Corrugated',
+        'ribbed': 'Ribbed/R-Panel',
+        'metal-shingles': 'Metal Shingles',
+        'batten-seam': 'Batten Seam'
+      };
+
+      const materialsOptions = {
+        'steel': 'Galvanized Steel',
+        'aluminum': 'Aluminum',
+        'copper': 'Copper',
+        'zinc': 'Zinc',
+        'stainless': 'Stainless Steel',
+        'cor-ten': 'Cor-Ten Weathering Steel',
+        'lead-coated': 'Lead-Coated Copper',
+        'galvalume': 'Galvalume Steel'
+      };
+
+      const gauges = {
+        '20': '20 Gauge (Extra Heavy)',
+        '22': '22 Gauge (Heavy)',
+        '24': '24 Gauge (Standard)',
+        '26': '26 Gauge (Light)',
+        '29': '29 Gauge (Economy)'
+      };
+
+      const seamHeights = {
+        '0.75': '3/4" Low Profile',
+        '1': '1" Standard',
+        '1.5': '1.5" Medium Profile',
+        '2': '2" High Profile',
+        '3': '3" Architectural'
+      };
+
+      useEffect(() => {
+        calculateRoofing();
+      }, [measurements, materials, additionalMaterials, pricing, laborEstimate, projectDetails]);
+
+      const calculateRoofing = () => {
+        const length = parseFloat(measurements.length) || 0;
+        const width = parseFloat(measurements.width) || 0;
+        const pitch = parseFloat(measurements.pitch) || 4;
+        const ridges = parseFloat(measurements.ridges) || 1;
+        const valleys = parseFloat(measurements.valleys) || 0;
+        const hips = parseFloat(measurements.hips) || 0;
+
+        if (length <= 0 || width <= 0) {
+          setResults({});
+          return;
+        }
+
+        // Calculate roof area with pitch factor
+        const pitchFactor = Math.sqrt(1 + Math.pow(pitch / 12, 2));
+        const baseArea = length * width;
+        const actualRoofArea = baseArea * pitchFactor;
+        const totalArea = actualRoofArea * 1.12;
+
+        // Panel calculations
+        const panelWidthFt = parseFloat(materials.panelWidth) / 12;
+        const panelLength = parseFloat(materials.panelLength);
+        
+        let effectiveWidth = panelWidthFt;
+        if (materials.panelType === 'standing-seam' || materials.panelType === 'snap-lock' || materials.panelType === 'mechanical-lock') {
+          effectiveWidth = panelWidthFt - 0.125;
+        } else if (materials.panelType === 'corrugated') {
+          effectiveWidth = panelWidthFt - 0.5;
+        } else if (materials.panelType === 'ribbed') {
+          effectiveWidth = panelWidthFt - 0.25;
+        }
+
+        const panelsAcrossWidth = Math.ceil(width / effectiveWidth);
+        const panelsAcrossLength = Math.ceil((length * pitchFactor) / panelLength);
+        const totalPanelsNeeded = panelsAcrossWidth * panelsAcrossLength;
+        const panelsWithWaste = Math.ceil(totalPanelsNeeded * 1.05);
+
+        // Standing seam clip calculations
+        const clipSpacing = parseFloat(materials.clipSpacing) || 24;
+        const clipsPerPanel = Math.ceil((panelLength * 12) / clipSpacing) + 1;
+        const totalClips = panelsWithWaste * clipsPerPanel;
+
+        // Ridge, valley, hip calculations
+        const ridgeLength = ridges * length;
+        const ridgeCapNeeded = Math.ceil(ridgeLength);
+        const valleyLength = valleys * Math.sqrt(Math.pow(length, 2) + Math.pow(width, 2)) * 0.5;
+        const valleyFlashingNeeded = Math.ceil(valleyLength);
+        const hipLength = hips * Math.sqrt(Math.pow(length/2, 2) + Math.pow(width/2, 2)) * pitchFactor;
+        const hipCapNeeded = Math.ceil(hipLength);
+
+        // Trim calculations
+        const eaveLength = parseFloat(measurements.eaves) || (width * 2);
+        const rakeLength = parseFloat(measurements.rakes) || (length * 2 * pitchFactor);
+        const totalTrimLength = eaveLength + rakeLength;
+
+        // Fasteners calculation
+        let screwsPerPanel;
+        if (materials.panelType.includes('standing-seam') || materials.panelType === 'snap-lock' || materials.panelType === 'mechanical-lock') {
+          screwsPerPanel = Math.max(6, Math.ceil(panelLength * 0.8));
+        } else {
+          screwsPerPanel = Math.max(12, Math.ceil(panelLength * 2.5));
+        }
+        const totalScrews = panelsWithWaste * screwsPerPanel;
+
+        // Labor estimation
+        const baseInstallTime = actualRoofArea / getInstallRate();
+        const complexityMultiplier = getComplexityMultiplier();
+        const accessMultiplier = getAccessMultiplier();
+        const tearOffTime = projectDetails.tearOff ? actualRoofArea / 200 : 0;
+        
+        const totalLaborHours = (baseInstallTime + tearOffTime + parseFloat(laborEstimate.setupTime) + parseFloat(laborEstimate.cleanupTime)) * complexityMultiplier * accessMultiplier;
+        const crewSize = parseInt(laborEstimate.crewSize) || 3;
+        const jobDays = Math.ceil(totalLaborHours / (crewSize * 8)) + parseInt(laborEstimate.weatherDays);
+
+        // Additional materials
+        const additionalCosts = calculateAdditionalMaterials(totalArea, actualRoofArea);
+
+        // Cost calculations
+        const materialMultiplier = getMaterialMultiplier();
+        const panelPrice = parseFloat(pricing.panelPrice) * materialMultiplier;
+        const ridgeCapPrice = parseFloat(pricing.ridgeCapPrice) * materialMultiplier;
+        const trimPrice = parseFloat(pricing.trimPrice) * materialMultiplier;
+
+        const panelCost = panelsWithWaste * panelLength * (panelWidthFt * panelPrice);
+        const clipCost = totalClips * parseFloat(pricing.clipPrice) * materialMultiplier;
+        const ridgeCost = ridgeCapNeeded * ridgeCapPrice;
+        const valleyCost = valleyFlashingNeeded * ridgeCapPrice;
+        const hipCost = hipCapNeeded * ridgeCapPrice;
+        const trimCost_calc = totalTrimLength * trimPrice;
+        const screwCost = totalScrews * parseFloat(pricing.screwPrice);
+        const sealantCost = (ridgeCapNeeded + valleyFlashingNeeded + hipCapNeeded) * parseFloat(pricing.sealantPrice) / 10;
+
+        const materialCost = panelCost + clipCost + ridgeCost + valleyCost + hipCost + trimCost_calc + screwCost + sealantCost + additionalCosts.total;
+        const laborCost = totalLaborHours * parseFloat(laborEstimate.hourlyRate);
+        const totalCost = materialCost + laborCost;
+
+        const overhead = totalCost * 0.15;
+        const profit = totalCost * 0.20;
+        const finalPrice = totalCost + overhead + profit;
+
+        setResults({
+          baseArea: baseArea.toFixed(0),
+          actualRoofArea: actualRoofArea.toFixed(0),
+          totalArea: totalArea.toFixed(0),
+          panelsAcrossWidth,
+          panelsAcrossLength,
+          totalPanelsNeeded,
+          panelsWithWaste,
+          effectiveWidth: effectiveWidth.toFixed(2),
+          totalClips,
+          clipsPerPanel,
+          ridgeCapNeeded,
+          valleyFlashingNeeded,
+          hipCapNeeded,
+          totalTrimLength: totalTrimLength.toFixed(0),
+          totalScrews,
+          totalLaborHours: totalLaborHours.toFixed(1),
+          jobDays,
+          panelCost: panelCost.toFixed(2),
+          clipCost: clipCost.toFixed(2),
+          ridgeCost: ridgeCost.toFixed(2),
+          valleyCost: valleyCost.toFixed(2),
+          hipCost: hipCost.toFixed(2),
+          trimCost: trimCost_calc.toFixed(2),
+          screwCost: screwCost.toFixed(2),
+          sealantCost: sealantCost.toFixed(2),
+          ...additionalCosts,
+          materialCost: materialCost.toFixed(2),
+          laborCost: laborCost.toFixed(2),
+          overhead: overhead.toFixed(2),
+          profit: profit.toFixed(2),
+          totalCost: totalCost.toFixed(2),
+          finalPrice: finalPrice.toFixed(2),
+          costPerSqFt: (finalPrice / actualRoofArea).toFixed(2),
+          materialMultiplier
+        });
+      };
+
+      const getInstallRate = () => {
+        const rates = {
+          'standing-seam': 150,
+          'snap-lock': 180,
+          'mechanical-lock': 120,
+          'corrugated': 200,
+          'ribbed': 180,
+          'metal-shingles': 100,
+          'batten-seam': 130
+        };
+        return rates[materials.panelType] || 150;
+      };
+
+      const getComplexityMultiplier = () => {
+        const multipliers = { simple: 0.8, medium: 1.0, complex: 1.4, very_complex: 1.8 };
+        return multipliers[projectDetails.complexity] || 1.0;
+      };
+
+      const getAccessMultiplier = () => {
+        const multipliers = { easy: 0.9, normal: 1.0, difficult: 1.3, very_difficult: 1.6 };
+        return multipliers[projectDetails.access] || 1.0;
+      };
+
+      const getMaterialMultiplier = () => {
+        const multipliers = {
+          'steel': 1, 'galvalume': 1.2, 'aluminum': 1.8, 'copper': 8.5, 'zinc': 6.2,
+          'stainless': 4.8, 'cor-ten': 2.1, 'lead-coated': 12.5
+        };
+        return multipliers[materials.material] || 1;
+      };
+
+      const calculateAdditionalMaterials = (totalArea, actualRoofArea) => {
+        let costs = {
+          underlaymentCost: 0, iceWaterCost: 0, ventilationCost: 0, gutterCost: 0,
+          snowGuardCost: 0, skylightCost: 0, walkingPadCost: 0, heatTapeCost: 0, total: 0
+        };
+
+        if (additionalMaterials.underlayment) {
+          costs.underlaymentCost = (totalArea * 1.1) * parseFloat(pricing.underlaymentPrice);
+        }
+        if (additionalMaterials.iceAndWater) {
+          costs.iceWaterCost = ((parseFloat(measurements.width) || 0) * 12) * parseFloat(pricing.iceWaterPrice);
+        }
+        if (additionalMaterials.ventilation) {
+          costs.ventilationCost = Math.ceil(actualRoofArea / 300) * parseFloat(pricing.ventilationPrice);
+        }
+        if (additionalMaterials.gutters) {
+          const gutterLength = parseFloat(additionalMaterials.gutterLength) || ((parseFloat(measurements.width) || 0) * 2);
+          costs.gutterCost = gutterLength * parseFloat(pricing.gutterPrice);
+        }
+        if (additionalMaterials.snowGuards) {
+          costs.snowGuardCost = Math.ceil(actualRoofArea / 100) * parseFloat(pricing.snowGuardPrice);
+        }
+        if (additionalMaterials.skylight) {
+          costs.skylightCost = parseInt(additionalMaterials.skylightCount) * parseFloat(pricing.skylightPrice);
+        }
+        if (additionalMaterials.walkingPads) {
+          costs.walkingPadCost = Math.ceil(actualRoofArea / 200) * 45;
+        }
+        if (additionalMaterials.heatTape) {
+          costs.heatTapeCost = ((parseFloat(measurements.width) || 0) * 2) * 8.50;
+        }
+
+        costs.total = Object.values(costs).reduce((sum, cost) => sum + cost, 0) - costs.total;
+        return costs;
+      };
+
+      const handleInputChange = (section, field, value) => {
+        const setters = {
+          measurements: setMeasurements,
+          materials: setMaterials,
+          additionalMaterials: setAdditionalMaterials,
+          pricing: setPricing,
+          projectDetails: setProjectDetails,
+          laborEstimate: setLaborEstimate
+        };
+        setters[section]?.(prev => ({ ...prev, [field]: value }));
+      };
+
+      const generateProposal = () => {
+        if (!Object.keys(results).length) return;
+        
+        const proposal = `PROFESSIONAL METAL ROOFING PROPOSAL
+
+Project: ${projectDetails.projectName || 'Metal Roofing Project'}
+Customer: ${projectDetails.customerName}
+Address: ${projectDetails.address}
+Phone: ${projectDetails.phone}
+Email: ${projectDetails.email}
+Date: ${new Date().toLocaleDateString()}
+
+====== PROJECT SPECIFICATIONS ======
+• Roof Area: ${results.actualRoofArea} sq ft (${results.baseArea} base area)
+• Panel Type: ${panelTypes[materials.panelType]}
+• Material: ${materialsOptions[materials.material]} - ${materials.gauge} gauge
+• Finish: ${materials.finish}
+• Seam Height: ${materials.seamHeight}" (Standing Seam)
+• Complexity: ${projectDetails.complexity} | Access: ${projectDetails.access}
+
+====== MATERIALS BREAKDOWN ======
+Metal Panels: ${results.panelsWithWaste} panels (${materials.panelWidth}" × ${materials.panelLength}')
+  • Layout: ${results.panelsAcrossWidth} across × ${results.panelsAcrossLength} length
+  • Effective Coverage: ${results.effectiveWidth} ft per panel
+Standing Seam Clips: ${results.totalClips} clips (${results.clipsPerPanel} per panel)
+Ridge Cap: ${results.ridgeCapNeeded} linear feet
+Trim Materials: ${results.totalTrimLength} linear feet
+Fasteners: ${results.totalScrews} screws
+Sealants & Accessories: Included
+${results.valleyFlashingNeeded > 0 ? `Valley Flashing: ${results.valleyFlashingNeeded} linear feet` : ''}
+${results.hipCapNeeded > 0 ? `Hip Cap: ${results.hipCapNeeded} linear feet` : ''}
+
+====== ADDITIONAL MATERIALS ======
+${additionalMaterials.underlayment ? `• Underlayment (${additionalMaterials.underlaymentType}): ${Math.ceil(parseFloat(results.totalArea) * 1.1)} sq ft` : ''}
+${additionalMaterials.iceAndWater ? `• Ice & Water Shield: ${Math.ceil((parseFloat(measurements.width) || 0) * 12)} sq ft` : ''}
+${additionalMaterials.ventilation ? `• Roof Ventilation: ${Math.ceil(parseFloat(results.actualRoofArea) / 300)} units` : ''}
+${additionalMaterials.gutters ? `• Gutters: ${parseFloat(additionalMaterials.gutterLength) || ((parseFloat(measurements.width) || 0) * 2)} linear feet` : ''}
+${additionalMaterials.snowGuards ? `• Snow Guards: ${Math.ceil(parseFloat(results.actualRoofArea) / 100)} units` : ''}
+${additionalMaterials.skylight ? `• Skylights: ${additionalMaterials.skylightCount} units` : ''}
+
+====== LABOR ESTIMATE ======
+• Installation Time: ${results.totalLaborHours} total hours
+• Crew Size: ${laborEstimate.crewSize} skilled workers
+• Estimated Duration: ${results.jobDays} working days
+• Hourly Rate: $${laborEstimate.hourlyRate} per hour
+${projectDetails.tearOff ? '• Includes tear-off of existing roofing' : ''}
+
+====== DETAILED COST BREAKDOWN ======
+MATERIALS:
+  Metal Panels: $${results.panelCost}
+  Standing Seam Clips: $${results.clipCost}
+  Ridge Cap & Flashing: $${results.ridgeCost}
+  Trim Materials: $${results.trimCost}
+  Fasteners: $${results.screwCost}
+  Sealants: $${results.sealantCost}
+  ${parseFloat(results.underlaymentCost || 0) > 0 ? `Underlayment: $${results.underlaymentCost}` : ''}
+  ${parseFloat(results.iceWaterCost || 0) > 0 ? `Ice & Water Shield: $${results.iceWaterCost}` : ''}
+  ${parseFloat(results.ventilationCost || 0) > 0 ? `Ventilation: $${results.ventilationCost}` : ''}
+  ${parseFloat(results.gutterCost || 0) > 0 ? `Gutters: $${results.gutterCost}` : ''}
+  MATERIALS SUBTOTAL: $${results.materialCost}
+
+LABOR:
+  Installation Labor: $${results.laborCost}
+
+PROJECT MANAGEMENT:
+  Overhead (15%): $${results.overhead}
+  Profit Margin (20%): $${results.profit}
+
+====== TOTAL PROJECT INVESTMENT ======
+FINAL PRICE: $${results.finalPrice}
+Cost per Square Foot: $${results.costPerSqFt}
+
+====== WARRANTIES & TERMS ======
+• Material Warranty: Per manufacturer specifications
+• Labor Warranty: 2 years on workmanship
+• Proposal Valid: 30 days from date
+• Payment Terms: 10% down, 40% at material delivery, 50% upon completion
+• All work performed to local building codes
+• Permits and inspections included if selected
+
+${results.materialMultiplier && results.materialMultiplier !== 1 ? `Note: Premium material pricing applied (${results.materialMultiplier}x base steel pricing)` : ''}
+
+This proposal represents a complete professional metal roofing system installation.
+All materials are contractor-grade and installation follows industry best practices.
+
+Thank you for considering our services.
+`;
+        
+        const blob = new Blob([proposal], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${projectDetails.projectName || 'Metal_Roofing'}_Professional_Proposal.txt`;
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      const TabButton = ({ id, icon: Icon, label, isActive, onClick }) => (
+        <button
+          onClick={() => onClick(id)}
+          className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
+            isActive 
+              ? 'bg-blue-600 text-white shadow-md' 
+              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+          }`}
+        >
+          <Icon className="w-4 h-4" />
+          {label}
+        </button>
+      );
+
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 p-4">
+          <div className="max-w-7xl mx-auto">
+            <div className="text-center mb-8">
+              <div className="flex items-center justify-center gap-2 mb-4">
+                <Calculator className="w-8 h-8 text-blue-600" />
+                <h1 className="text-4xl font-bold text-gray-900">Professional Metal Roofing Suite</h1>
+              </div>
+              <p className="text-lg text-gray-600">Complete estimation and project management tools for roofing contractors</p>
+            </div>
+
+            {/* Navigation Tabs */}
+            <div className="flex flex-wrap justify-center gap-2 mb-6">
+              <TabButton id="calculator" icon={Calculator} label="Calculator" isActive={activeTab === 'calculator'} onClick={setActiveTab} />
+              <TabButton id="project" icon={FileText} label="Project Info" isActive={activeTab === 'project'} onClick={setActiveTab} />
+              <TabButton id="labor" icon={Users} label="Labor & Pricing" isActive={activeTab === 'labor'} onClick={setActiveTab} />
+              <TabButton id="proposal" icon={TrendingUp} label="Generate Proposal" isActive={activeTab === 'proposal'} onClick={setActiveTab} />
+            </div>
+
+            <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+              {/* Main Content Area */}
+              <div className="xl:col-span-2 space-y-6">
+                
+                {/* Calculator Tab */}
+                {activeTab === 'calculator' && (
+                  <>
+                    {/* Roof Measurements */}
+                    <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
+                      <div className="flex items-center gap-2 mb-4">
+                        <Home className="w-5 h-5 text-blue-600" />
+                        <h2 className="text-xl font-semibold text-gray-900">Roof Measurements</h2>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Length (ft)</label>
+                          <input
+                            type="number"
+                            value={measurements.length}
+                            onChange={(e) => handleInputChange('measurements', 'length', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="40"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Width (ft)</label>
+                          <input
+                            type="number"
+                            value={measurements.width}
+                            onChange={(e) => handleInputChange('measurements', 'width', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="30"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Pitch (rise/12)</label>
+                          <input
+                            type="number"
+                            step="0.5"
+                            value={measurements.pitch}
+                            onChange={(e) => handleInputChange('measurements', 'pitch', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="4"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Overhangs (ft)</label>
+                          <input
+                            type="number"
+                            step="0.25"
+                            value={measurements.overhangs}
+                            onChange={(e) => handleInputChange('measurements', 'overhangs', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="1"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Ridge Lines</label>
+                          <input
+                            type="number"
+                            value={measurements.ridges}
+                            onChange={(e) => handleInputChange('measurements', 'ridges', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="1"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Valleys</label>
+                          <input
+                            type="number"
+                            value={measurements.valleys}
+                            onChange={(e) => handleInputChange('measurements', 'valleys', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="0"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Hip Lines</label>
+                          <input
+                            type="number"
+                            value={measurements.hips}
+                            onChange={(e) => handleInputChange('measurements', 'hips', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="0"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Eave Length (ft)</label>
+                          <input
+                            type="number"
+                            value={measurements.eaves}
+                            onChange={(e) => handleInputChange('measurements', 'eaves', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="Auto-calculated"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Rake Length (ft)</label>
+                          <input
+                            type="number"
+                            value={measurements.rakes}
+                            onChange={(e) => handleInputChange('measurements', 'rakes', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="Auto-calculated"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Material Specifications */}
+                    <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
+                      <div className="flex items-center gap-2 mb-4">
+                        <Package className="w-5 h-5 text-green-600" />
+                        <h2 className="text-xl font-semibold text-gray-900">Metal Panel Specifications</h2>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Panel Type</label>
+                          <select
+                            value={materials.panelType}
+                            onChange={(e) => handleInputChange('materials', 'panelType', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                          >
+                            {Object.entries(panelTypes).map(([key, value]) => (
+                              <option key={key} value={key}>{value}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Panel Width (in)</label>
+                          <input
+                            type="number"
+                            value={materials.panelWidth}
+                            onChange={(e) => handleInputChange('materials', 'panelWidth', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-50018:32:37 -0500
+                            placeholder="16"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Panel Length (ft)</label>
+                          <input
+                            type="number"
+                            value={materials.panelLength}
+                            onChange={(e) => handleInputChange('materials', 'panelLength', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                            placeholder="12"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Material</label>
+                          <select
+                            value={materials.material}
+                            onChange={(e) => handleInputChange('materials', 'material', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                          >
+                            {Object.entries(materialsOptions).map(([key, value]) => (
+                              <option key={key} value={key}>{value}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Gauge</label>
+                          <select
+                            value={materials.gauge}
+                            onChange={(e) => handleInputChange('materials', 'gauge', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                          >
+                            {Object.entries(gauges).map(([key, value]) => (
+                              <option key={key} value={key}>{value}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Finish</label>
+                          <select
+                            value={materials.finish}
+                            onChange={(e) => handleInputChange('materials', 'finish', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                          >
+                            <option value="painted">Painted</option>
+                            <option value="galvanized">Galvanized</option>
+                            <option value="weathering">Weathering Steel</option>
+                            <option value="kynar">Kynar 500</option>
+                            <option value="pvdf">PVDF Coating</option>
+                          </select>
+                        </div>
+                        {materials.panelType.includes('standing-seam') && (
+                          <>
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-1">Seam Height (in)</label>
+                              <select
+                                value={materials.seamHeight}
+                                onChange={(e) => handleInputChange('materials', 'seamHeight', e.target.value)}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                              >
+                                {Object.entries(seamHeights).map(([key, value]) => (
+                                  <option key={key} value={key}>{value}</option>
+                                ))}
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-1">Clip Spacing (in)</label>
+                              <select
+                                value={materials.clipSpacing}
+                                onChange={(e) => handleInputChange('materials', 'clipSpacing', e.target.value)}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                              >
+                                <option value="12">12" O.C.</option>
+                                <option value="16">16" O.C.</option>
+                                <option value="20">20" O.C.</option>
+                                <option value="24">24" O.C. (Standard)</option>
+                              </select>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Additional Materials */}
+                    <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
+                      <div className="flex items-center gap-2 mb-4">
+                        <Package className="w-5 h-5 text-orange-600" />
+                        <h2 className="text-xl font-semibold text-gray-900">Additional Materials & Accessories</h2>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div className="flex items-center space-x-2">
+                          <input
+                            type="checkbox"
+                            checked={additionalMaterials.underlayment}
+                            onChange={(e) => handleInputChange('additionalMaterials', 'underlayment', e.target.checked)}
+                            className="rounded border-gray-300 text-orange-600 focus:ring-orange-500"
+                          />
+                          <label className="text-sm font-medium text-gray-700">Underlayment</label>
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Underlayment Type</label>
+                          <select
+                            value={additionalMaterials.underlaymentType}
+                            onChange={(e) => handleInputChange('additionalMaterials', 'underlaymentType', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent text-sm"
+                          >
+                            <option value="synthetic">Synthetic</option>
+                            <option value="felt">Felt</option>
+                            <option value="self-adhesive">Self-Adhesive</option>
+                            <option value="high-temp">High-Temp Synthetic</option>
+                          </select>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <input
+                            type="checkbox"
+                            checked={additionalMaterials.iceAndWater}
+                            onChange={(e) => handleInputChange('additionalMaterials', 'iceAndWater', e.target.checked)}
+                            className="rounded border-gray-300 text-orange-600 focus:ring-orange-500"
+                          />
+                          <label className="text-sm font-medium text-gray-700">Ice & Water Shield</label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <input
+                            type="checkbox"
+                            checked={additionalMaterials.ventilation}
+                            onChange={(e) => handleInputChange('additionalMaterials', 'ventilation', e.target.checked)}
+                            className="rounded border-gray-300 text-orange-600 focus:ring-orange-500"
+                          />
+                          <label className="text-sm font-medium text-gray-700">Roof Ventilation</label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <input
+                            type="checkbox"
+                            checked={additionalMaterials.gutters}
+                            onChange={(e) => handleInputChange('additionalMaterials', 'gutters', e.target.checked)}
+                            className="rounded border-gray-300 text-orange-600 focus:ring-orange-500"
+                          />
+                          <label className="text-sm font-medium text-gray-700">Gutters & Downspouts</label>
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Gutter Length (ft)</label>
+                          <input
+                            type="number"
+                            value={additionalMaterials.gutterLength}
+                            onChange={(e) => handleInputChange('additionalMaterials', 'gutterLength', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent text-sm"
+                            placeholder="Auto-calculated"
+                            disabled={!additionalMaterials.gutters}
+                          />
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <input
+                            type="checkbox"
+                            checked={additionalMaterials.snowGuards}
+                            onChange={(e) => handleInputChange('additionalMaterials', 'snowGuards', e.target.checked)}
+                            className="rounded border-gray-300 text-orange-600 focus:ring-orange-500"
+                          />
+                          <label className="text-sm font-medium text-gray-700">Snow Guards</label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <input
+                            type="checkbox"
+                            checked={additionalMaterials.walkingPads}
+                            onChange={(e) => handleInputChange('additionalMaterials', 'walkingPads', e.target.checked)}
+                            className="rounded border-gray-300 text-orange-600 focus:ring-orange-500"
+                          />
+                          <label className="text-sm font-medium text-gray-700">Walking Pads</label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <input
+                            type="checkbox"
+                            checked={additionalMaterials.heatTape}
+                            onChange={(e) => handleInputChange('additionalMaterials', 'heatTape', e.target.checked)}
+                            className="rounded border-gray-300 text-orange-600 focus:ring-orange-500"
+                          />
+                          <label className="text-sm font-medium text-gray-700">Heat Tape</label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <input
+                            type="checkbox"
+                            checked={additionalMaterials.skylight}
+                            onChange={(e) => handleInputChange('additionalMaterials', 'skylight', e.target.checked)}
+                            className="rounded border-gray-300 text-orange-600 focus:ring-orange-500"
+                          />
+                          <label className="text-sm font-medium text-gray-700">Skylights</label>
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Skylight Count</label>
+                          <input
+                            type="number"
+                            value={additionalMaterials.skylightCount}
+                            onChange={(e) => handleInputChange('additionalMaterials', 'skylightCount', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent text-sm"
+                            placeholder="0"
+                            disabled={!additionalMaterials.skylight}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {/* Project Info Tab */}
+                {activeTab === 'project' && (
+                  <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
+                    <div className="flex items-center gap-2 mb-4">
+                      <FileText className="w-5 h-5 text-indigo-600" />
+                      <h2 className="text-xl font-semibold text-gray-900">Project Information</h2>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="space-y-4">
+                        <h3 className="text-lg font-medium text-gray-800">Customer Details</h3>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Project Name</label>
+                          <input
+                            type="text"
+                            value={projectDetails.projectName}
+                            onChange={(e) => handleInputChange('projectDetails', 'projectName', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                            placeholder="Smith Residence Metal Roof"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Customer Name</label>
+                          <input
+                            type="text"
+                            value={projectDetails.customerName}
+                            onChange={(e) => handleInputChange('projectDetails', 'customerName', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                            placeholder="John Smith"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Address</label>
+                          <input
+                            type="text"
+                            value={projectDetails.address}
+                            onChange={(e) => handleInputChange('projectDetails', 'address', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                            placeholder="123 Main Street, City, State 12345"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+                          <input
+                            type="tel"
+                            value={projectDetails.phone}
+                            onChange={(e) => handleInputChange('projectDetails', 'phone', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                            placeholder="(555) 123-4567"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                          <input
+                            type="email"
+                            value={projectDetails.email}
+                            onChange={(e) => handleInputChange('projectDetails', 'email', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                            placeholder="john.smith@email.com"
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-4">
+                        <h3 className="text-lg font-medium text-gray-800">Project Specifications</h3>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Project Type</label>
+                          <select
+                            value={projectDetails.projectType}
+                            onChange={(e) => handleInputChange('projectDetails', 'projectType', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                          >
+                            <option value="residential">Residential</option>
+                            <option value="commercial">Commercial</option>
+                            <option value="industrial">Industrial</option>
+                            <option value="agricultural">Agricultural</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Complexity Level</label>
+                          <select
+                            value={projectDetails.complexity}
+                            onChange={(e) => handleInputChange('projectDetails', 'complexity', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                          >
+                            <option value="simple">Simple (Basic gable roof)</option>
+                            <option value="medium">Medium (Some valleys/hips)</option>
+                            <option value="complex">Complex (Multiple planes)</option>
+                            <option value="very_complex">Very Complex (Custom design)</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Site Access</label>
+                          <select
+                            value={projectDetails.access}
+                            onChange={(e) => handleInputChange('projectDetails', 'access', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                          >
+                            <option value="easy">Easy (Ground level, good access)</option>
+                            <option value="normal">Normal (Standard access)</option>
+                            <option value="difficult">Difficult (Limited access/height)</option>
+                            <option value="very_difficult">Very Difficult (Crane required)</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
+                          <input
+                            type="date"
+                            value={projectDetails.startDate}
+                            onChange={(e) => handleInputChange('projectDetails', 'startDate', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <div className="flex items-center space-x-2">
+                            <input
+                              type="checkbox"
+                              checked={projectDetails.tearOff}
+                              onChange={(e) => handleInputChange('projectDetails', 'tearOff', e.target.checked)}
+                              className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                            />
+                            <label className="text-sm font-medium text-gray-700">Tear-off Existing Roof</label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <input
+                              type="checkbox"
+                              checked={projectDetails.permits}
+                              onChange={(e) => handleInputChange('projectDetails', 'permits', e.target.checked)}
+                              className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                            />
+                            <label className="text-sm font-medium text-gray-700">Permits Required</label>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Labor & Pricing Tab */}
+                {activeTab === 'labor' && (
+                  <div className="space-y-6">
+                    {/* Labor Estimate */}
+                    <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
+                      <div className="flex items-center gap-2 mb-4">
+                        <Users className="w-5 h-5 text-purple-600" />
+                        <h2 className="text-xl font-semibold text-gray-900">Labor Estimation</h2>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Crew Size</label>
+                          <select
+                            value={laborEstimate.crewSize}
+                            onChange={(e) => handleInputChange('laborEstimate', 'crewSize', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                          >
+                            <option value="2">2 Workers</option>
+                            <option value="3">3 Workers (Standard)</option>
+                            <option value="4">4 Workers</option>
+                            <option value="5">5+ Workers</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Hourly Labor Rate ($)</label>
+                          <input
+                            type="number"
+                            step="1"
+                            value={laborEstimate.hourlyRate}
+                            onChange={(e) => handleInputChange('laborEstimate', 'hourlyRate', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="65"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Setup Time (hrs)</label>
+                          <input
+                            type="number"
+                            step="0.5"
+                            value={laborEstimate.setupTime}
+                            onChange={(e) => handleInputChange('laborEstimate', 'setupTime', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="2"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Cleanup Time (hrs)</label>
+                          <input
+                            type="number"
+                            step="0.5"
+                            value={laborEstimate.cleanupTime}
+                            onChange={(e) => handleInputChange('laborEstimate', 'cleanupTime', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="1"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Weather Buffer (days)</label>
+                          <input
+                            type="number"
+                            value={laborEstimate.weatherDays}
+                            onChange={(e) => handleInputChange('laborEstimate', 'weatherDays', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="1"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Material Pricing */}
+                    <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
+                      <div className="flex items-center gap-2 mb-4">
+                        <DollarSign className="w-5 h-5 text-green-600" />
+                        <h2 className="text-xl font-semibold text-gray-900">Material Pricing</h2>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Panel Price ($/sq ft) - Base Steel</label>
+                          <input
+                            type="number"
+                            step="0.25"
+                            value={pricing.panelPrice}
+                            onChange={(e) => handleInputChange('pricing', 'panelPrice', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                            placeholder="4.50"
+                          />
+                          {results.materialMultiplier && results.materialMultiplier !== 1 && (
+                            <p className="text-xs text-green-600 mt-1">
+                              Adjusted: ${(parseFloat(pricing.panelPrice) * results.materialMultiplier).toFixed(2)}/sq ft
+                            </p>
+                          )}
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Standing Seam Clips ($/each)</label>
+                          <input
+                            type="number"
+                            step="0.25"
+                            value={pricing.clipPrice}
+                            onChange={(e) => handleInputChange('pricing', 'clipPrice', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                            placeholder="2.75"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Ridge Cap ($/ft)</label>
+                          <input
+                            type="number"
+                            step="0.25"
+                            value={pricing.ridgeCapPrice}
+                            onChange={(e) => handleInputChange('pricing', 'ridgeCapPrice', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                            placeholder="8.50"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Trim Price ($/ft)</label>
+                          <input
+                            type="number"
+                            step="0.25"
+                            value={pricing.trimPrice}
+                            onChange={(e) => handleInputChange('pricing', 'trimPrice', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                            placeholder="3.25"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Screws ($/each)</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            value={pricing.screwPrice}
+                            onChange={(e) => handleInputChange('pricing', 'screwPrice', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                            placeholder="0.15"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Sealant ($/tube)</label>
+                          <input
+                            type="number"
+                            step="0.50"
+                            value={pricing.sealantPrice}
+                            onChange={(e) => handleInputChange('pricing', 'sealantPrice', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                            placeholder="12.00"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Underlayment ($/sq ft)</label>
+                          <input
+                            type="number"
+                            step="0.05"
+                            value={pricing.underlaymentPrice}
+                            onChange={(e) => handleInputChange('pricing', 'underlaymentPrice', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                            placeholder="0.45"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Ice & Water ($/sq ft)</label>
+                          <input
+                            type="number"
+                            step="0.05"
+                            value={pricing.iceWaterPrice}
+                            onChange={(e) => handleInputChange('pricing', 'iceWaterPrice', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                            placeholder="1.25"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Roof Vent ($/each)</label>
+                          <input
+                            type="number"
+                            step="1"
+                            value={pricing.ventilationPrice}
+                            onChange={(e) => handleInputChange('pricing', 'ventilationPrice', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                            placeholder="35.00"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Proposal Generation Tab */}
+                {activeTab === 'proposal' && (
+                  <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
+                    <div className="flex items-center gap-2 mb-6">
+                      <TrendingUp className="w-5 h-5 text-blue-600" />
+                      <h2 className="text-xl font-semibold text-gray-900">Professional Proposal Generation</h2>
+                    </div>
+                    
+                    {Object.keys(results).length > 0 ? (
+                      <div className="space-y-6">
+                        {/* Proposal Preview */}
+                        <div className="bg-gray-50 rounded-lg p-6">
+                          <h3 className="text-lg font-semibold text-gray-800 mb-4">Proposal Preview</h3>
+                          <div className="space-y-3 text-sm">
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <p><strong>Project:</strong> {projectDetails.projectName || 'Metal Roofing Project'}</p>
+                                <p><strong>Customer:</strong> {projectDetails.customerName || 'Customer Name'}</p>
+                                <p><strong>Area:</strong> {results.actualRoofArea} sq ft</p>
+                              </div>
+                              <div>
+                                <p><strong>Panel Type:</strong> {panelTypes[materials.panelType]}</p>
+                                <p><strong>Material:</strong> {materialsOptions[materials.material]}</p>
+                                <p><strong>Duration:</strong> {results.jobDays} days</p>
+                              </div>
+                            </div>
+                            
+                            <div className="border-t pt-3">
+                              <h4 className="font-medium text-gray-700 mb-2">Cost Summary</h4>
+                              <div className="grid grid-cols-2 gap-2 text-xs">
+                                <div>Materials: ${results.materialCost}</div>
+                                <div>Labor: ${results.laborCost}</div>
+                                <div>Overhead (15%): ${results.overhead}</div>
+                                <div>Profit (20%): ${results.profit}</div>
+                                <div className="col-span-2 font-bold text-lg pt-2 border-t">
+                                  Total: ${results.finalPrice} (${results.costPerSqFt}/sq ft)
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Generate Proposal Button */}
+                        <div className="text-center">
+                          <button
+                            onClick={generateProposal}
+                            className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                          >
+                            <Download className="w-5 h-5" />
+                            Download Professional Proposal
+                          </button>
+                          <p className="text-sm text-gray-500 mt-2">
+                            Generates a detailed proposal document with all specifications and pricing
+                          </p>
+                        </div>
+
+                        {/* Installation Tips */}
+                        <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
+                          <h4 className="font-medium text-yellow-800 mb-2 flex items-center gap-2">
+                            <AlertTriangle className="w-4 h-4" />
+                            Installation Considerations
+                          </h4>
+                          <div className="text-sm text-yellow-700 space-y-1">
+                            <p>• Standing seam panels expand/contract - allow proper clearances</p>
+                            <p>• Clip spacing critical for wind uplift resistance ({materials.clipSpacing}" O.C.)</p>
+                            <p>• {materialsOptions[materials.material]} requires specific fastener types</p>
+                            <p>• Seam height affects water shedding and appearance</p>
+                            {projectDetails.complexity !== 'simple' && (
+                              <p>• Complex roof geometry requires experienced installers</p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center py-8">
+                        <Calculator className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                        <p className="text-gray-600">Enter roof measurements to generate proposal</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Results Sidebar */}
+              <div className="space-y-6">
+                <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-xl shadow-lg p-6 text-white">
+                  <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+                    <Calculator className="w-5 h-5" />
+                    Professional Estimate
+                  </h2>
+                  {Object.keys(results).length > 0 ? (
+                    <div className="space-y-3">
+                      {/* Panel Layout Details */}
+                      <div className="bg-blue-500/30 rounded-lg p-3">
+                        <h3 className="font-medium text-blue-100 mb-2">Panel Layout Analysis</h3>
+                        <div className="text-sm space-y-1">
+                          <div className="flex justify-between">
+                            <span>Panel Size:</span>
+                            <span>{materials.panelWidth}" × {materials.panelLength}'</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Effective Coverage:</span>
+                            <span>{results.effectiveWidth} ft</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Layout Grid:</span>
+                            <span>{results.panelsAcrossWidth} × {results.panelsAcrossLength}</span>
+                          </div>
+                          <div className="flex justify-between font-medium">
+                            <span>Total Panels:</span>
+                            <span>{results.panelsWithWaste} panels</span>
+                          </div>
+                          {materials.panelType.includes('standing-seam') && (
+                            <div className="flex justify-between">
+                              <span>Seam Clips:</span>
+                              <span>{results.totalClips} clips</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Area Calculations */}
+                      <div className="bg-blue-500/30 rounded-lg p-3">
+                        <h3 className="font-medium text-blue-100 mb-2">Roof Area Analysis</h3>
+                        <div className="text-sm space-y-1">
+                          <div className="flex justify-between">
+                            <span>Base Area:</span>
+                            <span>{results.baseArea} sq ft</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Pitched Area:</span>
+                            <span>{results.actualRoofArea} sq ft</span>
+                          </div>
+                          <div className="flex justify-between font-medium">
+                            <span>With Waste (12%):</span>
+                            <span>{results.totalArea} sq ft</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Materials Summary */}
+                      <div className="bg-blue-500/30 rounded-lg p-3">
+                        <h3 className="font-medium text-blue-100 mb-2">Materials Required</h3>
+                        <div className="text-sm space-y-1">
+                          <div className="flex justify-between">
+                            <span>Ridge Cap:</span>
+                            <span>{results.ridgeCapNeeded} ft</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Trim:</span>
+                            <span>{results.totalTrimLength} ft</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Fasteners:</span>
+                            <span>{results.totalScrews} screws</span>
+                          </div>
+                          {results.valleyFlashingNeeded > 0 && (
+                            <div className="flex justify-between">
+                              <span>Valley Flashing:</span>
+                              <span>{results.valleyFlashingNeeded} ft</span>
+                            </div>
+                          )}
+                          {results.hipCapNeeded > 0 && (
+                            <div className="flex justify-between">
+                              <span>Hip Cap:</span>
+                              <span>{results.hipCapNeeded} ft</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Labor Estimate */}
+                      <div className="bg-blue-500/30 rounded-lg p-3">
+                        <h3 className="font-medium text-blue-100 mb-2">Labor Analysis</h3>
+                        <div className="text-sm space-y-1">
+                          <div className="flex justify-between">
+                            <span>Install Time:</span>
+                            <span>{results.totalLaborHours} hrs</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Crew Size:</span>
+                            <span>{laborEstimate.crewSize} workers</span>
+                          </div>
+                          <div className="flex justify-between font-medium">
+                            <span>Project Duration:</span>
+                            <span>{results.jobDays} days</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Cost Breakdown */}
+                      <div className="bg-blue-500/30 rounded-lg p-3">
+                        <h3 className="font-medium text-blue-100 mb-2">Professional Pricing</h3>
+                        <div className="text-sm space-y-1">
+                          <div className="flex justify-between">
+                            <span>Materials:</span>
+                            <span>${results.materialCost}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Labor:</span>
+                            <span>${results.laborCost}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Overhead (15%):</span>
+                            <span>${results.overhead}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Profit (20%):</span>
+                            <span>${results.profit}</span>
+                          </div>
+                          <hr className="border-blue-400/50 my-2" />
+                          <div className="flex justify-between text-lg font-bold">
+                            <span>Final Price:</span>
+                            <span>${results.finalPrice}</span>
+                          </div>
+                          <div className="flex justify-between text-xs text-blue-200">
+                            <span>Per sq ft:</span>
+                            <span>${results.costPerSqFt}/sq ft</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Material Premium Notice */}
+                      {results.materialMultiplier && results.materialMultiplier !== 1 && (
+                        <div className="bg-yellow-500/20 rounded-lg p-3 border border-yellow-400/30">
+                          <div className="text-xs text-yellow-100">
+                            <strong>Premium Material:</strong> {materialsOptions[materials.material]} pricing applied ({results.materialMultiplier}x multiplier)
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="text-center text-blue-200">
+                      <Home className="w-8 h-8 mx-auto mb-2 opacity-60" />
+                      <p>Enter roof dimensions to see professional calculations</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Quick Tips */}
+                <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Info className="w-5 h-5 text-amber-600" />
+                    <h3 className="text-lg font-semibold text-gray-900">Professional Tips</h3>
+                  </div>
+                  <div className="text-sm text-gray-600 space-y-2">
+                    <div className="flex items-start gap-2">
+                      <CheckCircle className="w-4 h-4 text-green-500 mt-0.5 flex-shrink-0" />
+                      <p><strong>Standing Seam Benefits:</strong> Superior weather seal, fewer fasteners, thermal movement accommodation</p>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <CheckCircle className="w-4 h-4 text-green-500 mt-0.5 flex-shrink-0" />
+                      <p><strong>Clip System:</strong> Allows panel expansion/contraction, critical for long panels</p>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <CheckCircle className="w-4 h-4 text-green-500 mt-0.5 flex-shrink-0" />
+                      <p><strong>Material Grades:</strong> Lower gauge = thicker metal (24ga > 26ga)</p>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <CheckCircle className="w-4 h-4 text-green-500 mt-0.5 flex-shrink-0" />
+                      <p><strong>Copper Roofing:</strong> Premium material, 100+ year lifespan, natural patina development</p>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <CheckCircle className="w-4 h-4 text-green-500 mt-0.5 flex-shrink-0" />
+                      <p><strong>Installation Rate:</strong> Varies by panel type - standing seam: 150 sq ft/day/worker</p>
+                    </div>
+                    <p className="text-amber-600 font-medium"><strong>Always verify local codes and get engineering approval for complex projects.</strong></p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<MetalRoofingCalculator />);
+  </script>
+</body>
+</html>
